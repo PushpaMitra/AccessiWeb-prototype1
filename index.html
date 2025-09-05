@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AccessiWeb Prototype</title>
+  <style>
+    body.dark-mode { background: #000; color: #fff; }
+    body.high-contrast { background: #000; color: #ff0; }
+    #toolbar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      background: #333;
+      color: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      font-family: sans-serif;
+      z-index: 1000;
+    }
+    #toolbar button, #toolbar select { margin: 2px; padding: 5px; border-radius: 4px; }
+    #focusReader {
+      position: fixed;
+      top: 50px;
+      left: 10%;
+      width: 80%;
+      height: 70%;
+      background: #fff;
+      color: #000;
+      overflow-y: auto;
+      padding: 20px;
+      border: 2px solid #333;
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="toolbar">
+    <button onclick="toggleDarkMode()">Dark Mode</button>
+    <button onclick="toggleContrast()">High Contrast</button>
+    <button onclick="checkAltText()">Check Alt</button>
+    <button onclick="checkAccessibilityScore()">Check Score</button>
+    <button onclick="toggleFocusReader()">Focus Reader</button>
+    <button onclick="readPage()">Read Page</button>
+    <button onclick="stopReading()">Stop Reading</button>
+    <button onclick="toggleListening()">🎤 Voice</button>
+    <select id="langSelect" onchange="setLanguage()">
+      <option value="en-US">English</option>
+      <option value="ta-IN">Tamil</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="fr-FR">French</option>
+    </select>
+  </div>
+  <div id="focusReader"></div>
+
+  <h1>Welcome to AccessiWeb</h1>
+  <p>This is sample text to demonstrate accessibility features.</p>
+  <img src="sample.jpg" />
+
+  <script>
+    let currentLang = 'en-US';
+    let recognition;
+
+    function speak(text) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = currentLang;
+      speechSynthesis.speak(utter);
+    }
+
+    function setLanguage() {
+      currentLang = document.getElementById('langSelect').value;
+      speak("Language set");
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      speak('Dark mode toggled');
+    }
+
+    function toggleContrast() {
+      document.body.classList.toggle('high-contrast');
+      speak('High contrast toggled');
+    }
+
+    function checkAltText() {
+      const imgs = document.querySelectorAll('img');
+      let missing = 0;
+      imgs.forEach(img => {
+        if (!img.alt) {
+          img.style.border = '3px solid red';
+          missing++;
+        }
+      });
+      alert(missing + ' images missing alt text');
+      speak(missing + ' images missing alt text');
+    }
+
+    function checkAccessibilityScore() {
+      const imgs = document.querySelectorAll('img');
+      let missing = 0;
+      imgs.forEach(img => { if (!img.alt) missing++; });
+      let score = 100 - missing * 10;
+      if (score < 0) score = 0;
+      const result = 'Accessibility score: ' + score;
+      alert(result);
+      speak(result);
+    }
+
+    function toggleFocusReader() {
+      const reader = document.getElementById('focusReader');
+      if (reader.style.display === 'block') {
+        reader.style.display = 'none';
+        speak('Focus reader closed');
+      } else {
+        reader.innerText = document.body.innerText;
+        reader.style.display = 'block';
+        speak('Focus reader opened');
+      }
+    }
+
+    function readPage() {
+      stopReading();
+      speak(document.body.innerText);
+    }
+
+    function stopReading() {
+      speechSynthesis.cancel();
+      speak('Reading stopped');
+    }
+
+    function toggleListening() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert('Speech recognition not supported');
+        return;
+      }
+      if (recognition && recognition.recognizing) {
+        recognition.stop();
+        recognition.recognizing = false;
+        return;
+      }
+      recognition = new webkitSpeechRecognition();
+      recognition.lang = currentLang;
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => speak('Listening');
+      recognition.onresult = (event) => {
+        const command = event.results[0][0].transcript.toLowerCase();
+        if (command.includes('dark')) toggleDarkMode();
+        else if (command.includes('contrast')) toggleContrast();
+        else if (command.includes('check score')) checkAccessibilityScore();
+        else if (command.includes('check alt')) checkAltText();
+        else if (command.includes('read page')) readPage();
+        else if (command.includes('stop reading')) stopReading();
+        else if (command.includes('focus')) toggleFocusReader();
+        else if (command.includes('increase font')) document.getElementById('focusReader').style.fontSize = 'larger';
+        else if (command.includes('decrease font')) document.getElementById('focusReader').style.fontSize = 'smaller';
+        else speak('Command not recognized');
+      };
+
+      recognition.onend = () => recognition.recognizing = false;
+      recognition.start();
+      recognition.recognizing = true;
+    }
+  </script>
+</body>
+</html>
